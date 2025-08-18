@@ -41,7 +41,7 @@ const Settings = () => {
                     return;
                 }
 
-                const response = await fetch(`http://api.kamrantailor.com/users/${storedId}`, {
+                const response = await fetch(`https://api.kamrantailor.com/users/${storedId}`, {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',

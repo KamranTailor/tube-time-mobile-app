@@ -20,6 +20,9 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "We need your location to show nearby stations & navigation."
+      },
+      "config": {
+        "googleMapsApiKey": "AIzaSyCx5lPc-uLWZT3_yvY7ghP9EEJh3oaCv_c"
       }
     },
     "android": {
@@ -29,7 +32,12 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.rainbowLogic.tubetime",
-      "permissions": ["ACCESS_FINE_LOCATION"]
+      "permissions": ["ACCESS_FINE_LOCATION"],
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyCx5lPc-uLWZT3_yvY7ghP9EEJh3oaCv_c"
+        }
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"

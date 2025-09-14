@@ -33,16 +33,15 @@ const railStation = () => {
                     Alert.alert("Error Fetching Data.");
                     return;
                 }
-                const data = await response.json();
-                setData(data.station);
+                const json = await response.json();
+                setData(json?.station || null);
                 setLoading(false);
             } catch (err) {
-                Alert.alert("Error Fetching Data", err.message);
+                Alert.alert("Error Fetching Data", err.message || "Unknown error");
             }
         }
         getData();
-    }, [id]); // <-- run only when id changes
-
+    }, [id]);
 
     if (loading) {
         return (
@@ -52,120 +51,129 @@ const railStation = () => {
         )
     }
 
+    if (!data) {
+        return (
+            <ThemedView safe={false}>
+                <Heading>Error</Heading>
+                <TheamedText>Unable to load station data.</TheamedText>
+            </ThemedView>
+        )
+    }
+
     return (
         <ThemedView safe={false}>
+            <Heading style={{ marginBottom: 10 }}>{data.name || "Unknown Station"}</Heading>
 
-            <Heading style={{ marginBottom: 10 }}>{data.name}</Heading>
-
-            <ThemedUiBox
-                style={{
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                }}
-            >
-                {data.lines.length === 0 && (
+            {/* Lines */}
+            <ThemedUiBox style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {Array.isArray(data.lines) && data.lines.length > 0 ? (
+                    data.lines.map((line, index) => {
+                        try {
+                            const { bgColor, fgColor, shortHand } = lineIdToInfo(line);
+                            return (
+                                <View
+                                    key={line || index}
+                                    style={{
+                                        backgroundColor: bgColor,
+                                        padding: 5,
+                                        borderRadius: 5,
+                                        width: 45,
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        margin: 2.5,
+                                    }}
+                                >
+                                    <Text style={{ color: fgColor, fontWeight: 'bold' }}>
+                                        {shortHand}
+                                    </Text>
+                                </View>
+                            );
+                        } catch {
+                            return null;
+                        }
+                    })
+                ) : (
                     <TheamedText>No TFL Rail Services</TheamedText>
                 )}
-                {data.lines.map((line, index) => {
-                    const { bgColor, fgColor, shortHand } = lineIdToInfo(line);
-                    return (
-                        <View
-                            key={line}
-                            style={{
-                                backgroundColor: bgColor,
-                                padding: 5,
-                                borderRadius: 5,
-                                width: 45,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                margin: 2.5,
-                            }}
-                        >
-                            <Text
-                                style={{
-                                    color: fgColor,
-                                    fontWeight: 'bold',
-                                }}
-                            >
-                                {shortHand}
-                            </Text>
-                        </View>
-                    );
-                })}
             </ThemedUiBox>
 
-            <View style={styles.mapContainer}>
-                <MapView
-                    style={styles.map}
-                    provider="google"
-                    customMapStyle={colorScheme === 'dark' ? darkMapStyle : [
-                        {
-                            featureType: 'transit',
-                            elementType: 'labels',
-                            stylers: [{ visibility: 'off' }],
-                        }
-                    ]}
-                    region={
-                        location && {
-                            latitude: data.lat,
-                            longitude: data.lon,
+            {/* Map */}
+            {typeof data.lat === "number" && typeof data.lon === "number" && (
+                <View style={styles.mapContainer}>
+                    <MapView
+                        style={styles.map}
+                        provider="google"
+                        customMapStyle={colorScheme === 'dark' ? darkMapStyle : [
+                            {
+                                featureType: 'transit',
+                                elementType: 'labels',
+                                stylers: [{ visibility: 'off' }],
+                            }
+                        ]}
+                        region={{
+                            latitude: data.lat || 51.5072,
+                            longitude: data.lon || -0.1276,
                             latitudeDelta: 0.09,
                             longitudeDelta: 0.09,
-                        }
-                    }
-                >
-                    <Marker
-                        coordinate={{ latitude: data.lat, longitude: data.lon }}
-                    />
-                </MapView>
-            </View>
+                        }}
+                    >
+                        <Marker coordinate={{ latitude: data.lat, longitude: data.lon }}>
+                            <Callout>
+                                <Text>{data.name || "Station"}</Text>
+                            </Callout>
+                        </Marker>
+                    </MapView>
+                </View>
+            )}
 
-
-            {data.nationalRailData && (
+            {/* National Rail Departures */}
+            {data.nationalRailData?.services?.length > 0 && (
                 <ListView title={"Rail Departures"} style={{ marginTop: 20 }}>
-                    {data.nationalRailData.services.map((train, index) => {
-                        if (index < 3) {
-                            return (
-                                <ListItem key={index}>
-                                    <View style={{
-                                        flexDirection: 'row',
-                                        justifyContent: 'space-between',
-                                        alignItems: 'center',
-                                        marginBottom: 5,
-                                        width: '100%' // 🔹 Ensure space-between works
-                                    }}>
-                                        <TheamedText style={{ fontSize: 20, fontWeight: '600' }}>
-                                            {(() => {
-                                                try {
-                                                    const dep = train.locationDetail.realtimeDeparture;
-                                                    let hours = parseInt(dep.slice(0, 2), 10);
-                                                    const minutes = dep.slice(2, 4);
-                                                    return `${hours}:${minutes}`;
-                                                } catch (err) {
-                                                    return `${train.locationDetail.realtimeDeparture}`;
-                                                }
-                                            })()}
-                                        </TheamedText>
-
-                                        <TheamedText style={{ fontSize: 16 }}>
-                                            🚏Platform {train.locationDetail.platformConfirmed ? train.locationDetail.platform : train.locationDetail.platform || "-"}
-                                        </TheamedText>
-                                    </View>
-                                    <TheamedText style={{ fontSize: 16, marginTop: 3 }}>📍 From: {train.locationDetail.origin[0].description}</TheamedText>
-                                    <TheamedText style={{ fontSize: 16, marginTop: 1 }}>🎯 To: {train.locationDetail.destination[0].description}</TheamedText>
-                                    <TheamedText style={{ fontSize: 14, marginTop: 5 }}>🚂 {train.atocName} Service</TheamedText>
-                                </ListItem>
-                            )
+                    {data.nationalRailData.services.slice(0, 3).map((train, index) => {
+                        const dep = train.locationDetail?.realtimeDeparture;
+                        let formattedDep = "Unknown";
+                        if (dep && dep.length >= 4) {
+                            try {
+                                const hours = parseInt(dep.slice(0, 2), 10);
+                                const minutes = dep.slice(2, 4);
+                                formattedDep = `${hours}:${minutes}`;
+                            } catch {
+                                formattedDep = dep;
+                            }
                         }
 
+                        return (
+                            <ListItem key={index}>
+                                <View style={{
+                                    flexDirection: 'row',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    marginBottom: 5,
+                                    width: '100%'
+                                }}>
+                                    <TheamedText style={{ fontSize: 20, fontWeight: '600' }}>
+                                        {formattedDep}
+                                    </TheamedText>
+                                    <TheamedText style={{ fontSize: 16 }}>
+                                        🚏Platform {train.locationDetail?.platform || "-"}
+                                    </TheamedText>
+                                </View>
+                                <TheamedText style={{ fontSize: 16, marginTop: 3 }}>
+                                    📍 From: {train.locationDetail?.origin?.[0]?.description || "Unknown"}
+                                </TheamedText>
+                                <TheamedText style={{ fontSize: 16, marginTop: 1 }}>
+                                    🎯 To: {train.locationDetail?.destination?.[0]?.description || "Unknown"}
+                                </TheamedText>
+                                <TheamedText style={{ fontSize: 14, marginTop: 5 }}>
+                                    🚂 {train.atocName || "Train"} Service
+                                </TheamedText>
+                            </ListItem>
+                        )
                     })}
                     <TouchableOpacity
                         onPress={() => router.push({
                             pathname: '/stations/fullArrivals',
-                            params: { 
-                                id: id, 
-                                line: "national-rail"
-                            }
+                            params: { id: id, line: "national-rail" }
                         })}
                     >
                         <ListItem horizontal>
@@ -176,7 +184,8 @@ const railStation = () => {
                 </ListView>
             )}
 
-            {data.tflData.map((line, index) => {
+            {/* TFL Arrivals */}
+            {Array.isArray(data.tflData) && data.tflData.map((line, index) => {
                 if (
                     line.lineId !== "elizabeth"
                     && line.lineId !== "windrush"
@@ -186,32 +195,30 @@ const railStation = () => {
                     && line.lineId !== "lioness"
                     && line.lineId !== "liberty"
                 ) {
-                    const lineInfo = lineIdToInfo(line.lineId)
+                    const lineInfo = lineIdToInfo(line.lineId);
                     return (
                         <ListView key={index} title={lineInfo.name} style={{ marginTop: 20 }}>
-                            {line.trains.map((train, index) => {
-
-                                if (index < 2) {
-                                    return (
-                                        <ListItem key={index}>
-                                            <TheamedText style={{ fontSize: 20, fontWeight: '600' }}>
-                                                {train.timeToStation < 60
-                                                    ? "DUE"
-                                                    : `${Math.floor(train.timeToStation / 60)} min`}
-                                            </TheamedText>
-                                            <TheamedText style={{ fontSize: 16, marginTop: 1 }}>🎯 To: {train.destinationName}</TheamedText>
-                                            <TheamedText style={{ fontSize: 16, marginTop: 4 }}>🚏Platform: {train.platformName}</TheamedText>
-                                        </ListItem>
-                                    )
-                                }
-                            })}
+                            {line.trains?.slice(0, 2).map((train, idx) => (
+                                <ListItem key={idx}>
+                                    <TheamedText style={{ fontSize: 20, fontWeight: '600' }}>
+                                        {typeof train.timeToStation === "number"
+                                            ? train.timeToStation < 60
+                                                ? "DUE"
+                                                : `${Math.floor(train.timeToStation / 60)} min`
+                                            : "Unknown"}
+                                    </TheamedText>
+                                    <TheamedText style={{ fontSize: 16, marginTop: 1 }}>
+                                        🎯 To: {train.destinationName || "Unknown"}
+                                    </TheamedText>
+                                    <TheamedText style={{ fontSize: 16, marginTop: 4 }}>
+                                        🚏Platform: {train.platformName || "-"}
+                                    </TheamedText>
+                                </ListItem>
+                            ))}
                             <TouchableOpacity
                                 onPress={() => router.push({
                                     pathname: '/stations/tubeArrivals',
-                                    params: { 
-                                        id: id, 
-                                        line: line.lineId
-                                    }
+                                    params: { id: id, line: line.lineId }
                                 })}
                             >
                                 <ListItem horizontal>
@@ -219,12 +226,15 @@ const railStation = () => {
                                     <Ionicons name="arrow-forward-circle" size={25} color={lineInfo.bgColor} />
                                 </ListItem>
                             </TouchableOpacity>
-
                         </ListView>
                     )
                 }
+                return null;
             })}
-            <TheamedText style={{ marginTop: 10, marginBottom: 30, marginLeft: 10 }}>Data Provided by TFL & Realtime Trains</TheamedText>
+
+            <TheamedText style={{ marginTop: 10, marginBottom: 30, marginLeft: 10 }}>
+                Data Provided by TFL & Realtime Trains
+            </TheamedText>
         </ThemedView>
     )
 }

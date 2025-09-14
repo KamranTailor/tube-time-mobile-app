@@ -32,7 +32,9 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.rainbowLogic.tubetime",
-      "permissions": ["ACCESS_FINE_LOCATION"],
+      "permissions": [
+        "ACCESS_FINE_LOCATION"
+      ],
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyCx5lPc-uLWZT3_yvY7ghP9EEJh3oaCv_c"
@@ -43,7 +45,8 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-font"
     ],
     "extra": {
       "router": {},

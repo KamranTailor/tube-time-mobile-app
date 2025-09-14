@@ -29,7 +29,7 @@ const ListView = ({ title, children, style, titleStyle, itemStyle, disableItemMa
 
     return (
         <View style={[styles.wrapper, style]}>
-            <TheamedText style={[styles.title, titleStyle]}>{title}</TheamedText>
+            {title && (<TheamedText style={[styles.title, titleStyle]}>{title}</TheamedText>)}
             <View style={styles.listContainer}>
                 {validChildren.map((child, index) => (
                     <View key={index} style={[styles.itemWrapper, itemStyle, {backgroundColor: theme.uiBackground}]}>

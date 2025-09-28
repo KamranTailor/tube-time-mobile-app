@@ -94,6 +94,7 @@ const Nearby = () => {
         getUserLocation()
     }, [])
 
+
     if (loading) {
         return (
             <ThemedView>
@@ -195,13 +196,21 @@ const Nearby = () => {
 
             <ListView title="Nearby Bus Stops" style={{ marginTop: 30, marginBottom: 30 }}>
                 {Array.isArray(busStops) && busStops.slice(0, visibleCount).map((stop, index) => (
-                    <ListItem key={`bus-list-${index}`} onPress={() => navigation.navigate('StopDetails', { stop })}>
-                        <TheamedText style={styles.listTitle}>{`🚌 ${stop?.name || 'Unknown'}`}</TheamedText>
-                        <TheamedText style={styles.listContent}>
-                            {busStopLetter(stop?.stopLetter)}
-                            {stop?.distance ? `${Number(stop.distance).toFixed(2)} km away` : ''}
-                        </TheamedText>
-                    </ListItem>
+                    <TouchableOpacity 
+                        key={`bus-list-${index}`} 
+                        onPress={() => router.push({
+                            pathname: '/busStop/stop',
+                            params: { id: stop?.id || '' }
+                        })}
+                    >                
+                        <ListItem>
+                            <TheamedText style={styles.listTitle}>{`🚌 ${stop?.name || 'Unknown'}`}</TheamedText>
+                            <TheamedText style={styles.listContent}>
+                                {busStopLetter(stop?.stopLetter)}
+                                {stop?.distance ? `${Number(stop.distance).toFixed(2)} km away` : ''}
+                            </TheamedText>
+                        </ListItem>
+                    </TouchableOpacity>
                 ))}
 
                 <ListItem>

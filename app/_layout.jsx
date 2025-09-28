@@ -35,6 +35,8 @@ const RootLayout = () => {
             <Stack.Screen name="stations/fullArrivals" options={{ title: 'Departures' }} />
             <Stack.Screen name="stations/tubeArrivals" options={{ title: 'Departures' }} />
 
+            <Stack.Screen name="settings/editProfile" options={{ title: 'Edit Profile' }} />
+
         </Stack>
     )
 }

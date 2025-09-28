@@ -97,35 +97,6 @@ const railStation = () => {
                 )}
             </ThemedUiBox>
 
-            {/* Map */}
-            {typeof data.lat === "number" && typeof data.lon === "number" && (
-                <View style={styles.mapContainer}>
-                    <MapView
-                        style={styles.map}
-                        provider="google"
-                        customMapStyle={colorScheme === 'dark' ? darkMapStyle : [
-                            {
-                                featureType: 'transit',
-                                elementType: 'labels',
-                                stylers: [{ visibility: 'off' }],
-                            }
-                        ]}
-                        region={{
-                            latitude: data.lat || 51.5072,
-                            longitude: data.lon || -0.1276,
-                            latitudeDelta: 0.09,
-                            longitudeDelta: 0.09,
-                        }}
-                    >
-                        <Marker coordinate={{ latitude: data.lat, longitude: data.lon }}>
-                            <Callout>
-                                <Text>{data.name || "Station"}</Text>
-                            </Callout>
-                        </Marker>
-                    </MapView>
-                </View>
-            )}
-
             {/* National Rail Departures */}
             {data.nationalRailData?.services?.length > 0 && (
                 <ListView title={"Rail Departures"} style={{ marginTop: 20 }}>
@@ -241,12 +212,4 @@ const railStation = () => {
 
 export default railStation
 
-const styles = StyleSheet.create({
-    map: {
-        width: Dimensions.get('window').width - 45,
-        height: Dimensions.get('window').width - 140,
-        alignSelf: 'center',
-        marginTop: 20,
-        borderRadius: 15,
-    }
-})
+const styles = StyleSheet.create({})

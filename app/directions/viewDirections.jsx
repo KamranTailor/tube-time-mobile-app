@@ -1,10 +1,10 @@
-import ThemedView from '../../components/TheamedView';
-import TheamedText from '../../components/TheamedText';
+import ThemedView from '../../components/TheamedView.jsx';
+import TheamedText from '../../components/TheamedText.jsx';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, View, useColorScheme, StyleSheet, TouchableOpacity } from 'react-native';
-import TheamedActivatyIndicator from '../../components/TheamedActivatyIndicator'
-import { ListItem, ListView } from '../../components/ListView';
+import TheamedActivatyIndicator from '../../components/TheamedActivatyIndicator.jsx'
+import { ListItem, ListView } from '../../components/ListView.jsx';
 import modesToInfo from '../../functions/modesToInfo.js'
 import { Colors } from '../../constants/colours.js';
 
@@ -32,7 +32,10 @@ const ViewDirections = () => {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    ...params
+                    from: `${params.fromLat},${params.fromLon}`,
+                    to: `${params.toLat},${params.toLon}`,
+                    timeType: params.timeType,
+                    selectedDate: params.selectedDate,
                 }),
             });
             const data = await response.json();
@@ -93,7 +96,7 @@ const ViewDirections = () => {
                             <TouchableOpacity
                                 onPress={async () => {
                                     router.push({
-                                        pathname: '/(extraPages)/ViewRoute',
+                                        pathname: '/directions/ViewRoute',
                                         params: { route: JSON.stringify(journey) } // ✅ Key-value object
                                     });
 
@@ -125,12 +128,19 @@ const ViewDirections = () => {
                                     </TheamedText>
 
                                     <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                                        {journey.legs.map((leg, legIndex) => (
-                                            <TheamedText key={legIndex} style={{ marginRight: 6 }}>
-                                                {modesToInfo(leg.mode.id).emoji} {modesToInfo(leg.mode.id).name} {leg.duration}min
-                                                {legIndex < journey.legs.length - 1 ? " → " : ""}
-                                            </TheamedText>
-                                        ))}
+                                        {journey.legs.map((leg, legIndex) => {
+                                            const mode = modesToInfo(leg.mode.id);
+                                            return (
+                                                <TheamedText key={legIndex} style={{ marginRight: 6 }}>
+                                                    {mode.emoji} 
+                                                    {leg.mode.id == 'tube' || 'bus' ? (
+                                                        ` ${leg.routeOptions[0].name} ${leg.duration}min`           
+                                                    ) : (
+                                                        `${mode.name} ${leg.duration}min`
+                                                    )}
+                                                    {legIndex < journey.legs.length - 1 ? " → " : ""}
+                                                </TheamedText>
+                                        )})}
                                     </View>
 
                                 </ListItem>

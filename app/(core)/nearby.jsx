@@ -31,20 +31,24 @@ const Nearby = () => {
         setVisibleCount(prev => Math.max(prev - 5, 5))
     }
 
-    const busStopLetter = (letter) => {
+    const busStopLetter = (letter, showDash = true) => {
+        if (!letter) return '';
+
+        const dash = showDash ? ' - ' : '';
+
         switch (letter) {
-            case '->S': return 'Southbound - '
-            case '->N': return 'Northbound - '
-            case '->E': return 'Eastbound - '
-            case '->W': return 'Westbound - '
-            case '->SE': return 'Southeastbound - '
-            case '->SW': return 'Southwestbound - '
-            case '->NE': return 'Northeastbound - '
-            case '->NW': return 'Northwestbound - '
-            case undefined: return ''
-            default: return `Stop ${letter} - `
+            case '->S': return `Southbound${dash}`;
+            case '->N': return `Northbound${dash}`;
+            case '->E': return `Eastbound${dash}`;
+            case '->W': return `Westbound${dash}`;
+            case '->SE': return `Southeastbound${dash}`;
+            case '->SW': return `Southwestbound${dash}`;
+            case '->NE': return `Northeastbound${dash}`;
+            case '->NW': return `Northwestbound${dash}`;
+            case undefined: return '';
+            default: return `Stop ${letter}${dash}`;
         }
-    }
+    };
 
     useEffect(() => {
         const getUserLocation = async () => {
@@ -94,6 +98,68 @@ const Nearby = () => {
         getUserLocation()
     }, [])
 
+    const BusStopMarker = React.memo(({ stop, busStopLetter }) => {
+        const router = useRouter();
+        if (!stop?.lat || !stop?.lon) return null;
+
+        return (
+            <Marker coordinate={{ latitude: stop.lat, longitude: stop.lon }}>
+                <Image source={require('../../assets/mapIcons/logoRed.png')} style={{ height: 22, width: 40 }} />
+                <Callout tooltip onPress={() => router.push({ pathname: '/busStop/stop', params: { id: stop?.id } })}>
+                    <View style={{
+                        padding: 10,
+                        backgroundColor: '#fff',
+                        borderRadius: 15,
+                        elevation: 5,
+                        shadowColor: '#000',
+                        shadowOffset: { width: 0, height: 2 },
+                        shadowOpacity: 0.3,
+                        shadowRadius: 5,
+                        width: 150,
+                    }}>
+                        <Text style={{ fontWeight: 'bold', fontSize: 14, marginBottom: 4 }}>
+                            🚌 {stop.name || 'Unknown'} ({busStopLetter(stop?.stopLetter, false)})
+                        </Text>
+                        <Text style={{ fontSize: 12 }}>
+                            {stop.distance ? `${Number(stop.distance).toFixed(2)} km` : ''}
+                        </Text>
+                    </View>
+                </Callout>
+            </Marker>
+        );
+    });
+
+    // Memoized Station Marker
+    const StationMarker = React.memo(({ station }) => {
+        const router = useRouter();
+        if (!station?.lat || !station?.lon) return null;
+
+        return (
+            <Marker coordinate={{ latitude: station.lat, longitude: station.lon }}>
+                <Image source={require('../../assets/mapIcons/logoBlue.png')} style={{ height: 22, width: 40 }} />
+                <Callout tooltip onPress={() => router.push({ pathname: '/stations/railStation', params: { id: station?.id } })}>
+                    <View style={{
+                        padding: 10,
+                        backgroundColor: '#fff',
+                        borderRadius: 15,
+                        elevation: 5,
+                        shadowColor: '#000',
+                        shadowOffset: { width: 0, height: 2 },
+                        shadowOpacity: 0.3,
+                        shadowRadius: 5,
+                        width: 150,
+                    }}>
+                        <Text style={{ fontWeight: 'bold', fontSize: 14, marginBottom: 4 }}>
+                            🚂 {station?.name || 'Unknown'}
+                        </Text>
+                        <Text style={{ fontSize: 12 }}>
+                            {station?.distance ? `${Number(station.distance).toFixed(2)} km` : ''}
+                        </Text>
+                    </View>
+                </Callout>
+            </Marker>
+        );
+    });
 
     if (loading) {
         return (
@@ -128,48 +194,16 @@ const Nearby = () => {
                     showsUserLocation
                 >
                     {Array.isArray(busStops) && busStops.map((stop, index) => {
-                        if (!stop?.lat || !stop?.lon) return null
+                        if (!stop?.lat || !stop?.lon) return null;
                         return (
-                            <Marker
-                                key={`bus-${index}`}
-                                coordinate={{ latitude: stop.lat, longitude: stop.lon }}
-                            >
-                                <Image source={require('../../assets/mapIcons/logoRed.png')} style={{ height: 22, width: 40 }} />
-                                <Callout tooltip onPress={() => navigation.navigate('StopDetails', { stop })}>
-                                    <View style={styles.calloutContainer}>
-                                        <Text style={styles.calloutTitle}>🚌 {stop.name || 'Unknown'}</Text>
-                                        <Text style={styles.calloutDescription}>
-                                            {stop.distance ? `${Number(stop.distance).toFixed(2)} km` : ''}
-                                        </Text>
-                                    </View>
-                                </Callout>
-                            </Marker>
+                            <BusStopMarker key={stop.id} stop={stop} busStopLetter={busStopLetter} />
                         )
                     })}
 
                     {Array.isArray(stations) && stations.map((station, index) => {
                         if (!station?.lat || !station?.lon) return null
                         return (
-                            <Marker
-                                key={`station-${index}`}
-                                coordinate={{ latitude: station.lat, longitude: station.lon }}
-                            >
-                                <Image
-                                    source={require('../../assets/mapIcons/logoBlue.png')}
-                                    style={{ height: 22, width: 40 }}
-                                />
-                                <Callout tooltip onPress={() => router.push({
-                                    pathname: '/stations/railStation',
-                                    params: { id: station?.id || '' }
-                                })}>
-                                    <View style={styles.calloutContainer}>
-                                        <Text style={styles.calloutTitle}>🚂 {station?.name || 'Unknown'}</Text>
-                                        <Text style={styles.calloutDescription}>
-                                            {station?.distance ? `${Number(station.distance).toFixed(2)} km` : ''}
-                                        </Text>
-                                    </View>
-                                </Callout>
-                            </Marker>
+                            <StationMarker key={station.id} station={station} />
                         )
                     })}
                 </MapView>
@@ -180,7 +214,7 @@ const Nearby = () => {
                     <TouchableOpacity
                         onPress={() => router.push({
                             pathname: '/stations/railStation',
-                            params: { id: station?.id || '' }
+                            params: { id: station?.id }
                         })}
                         key={`station-list-${index}`}
                     >
@@ -196,13 +230,13 @@ const Nearby = () => {
 
             <ListView title="Nearby Bus Stops" style={{ marginTop: 30, marginBottom: 30 }}>
                 {Array.isArray(busStops) && busStops.slice(0, visibleCount).map((stop, index) => (
-                    <TouchableOpacity 
-                        key={`bus-list-${index}`} 
+                    <TouchableOpacity
+                        key={`bus-list-${index}`}
                         onPress={() => router.push({
                             pathname: '/busStop/stop',
-                            params: { id: stop?.id || '' }
+                            params: { id: stop?.id }
                         })}
-                    >                
+                    >
                         <ListItem>
                             <TheamedText style={styles.listTitle}>{`🚌 ${stop?.name || 'Unknown'}`}</TheamedText>
                             <TheamedText style={styles.listContent}>

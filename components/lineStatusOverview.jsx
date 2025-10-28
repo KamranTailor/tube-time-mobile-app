@@ -22,6 +22,10 @@ const LineStatusOverview = ({ lineName, lineId, lineStatuses }) => {
     } else if (statusSeverity === 9) { status = 'Minor Delays';  color = 'orange'; icon = "⚠️";
     } else if (statusSeverity === 10) { status = 'Good Service'; color = 'green'; icon = "✅" }
 
+    if ((statusSeverity === 0 || statusSeverity === 6|| statusSeverity === 7|| statusSeverity === 9 ) 
+        && lineId === 'circle') {
+            icon = "⛔️";
+    }
     // Define line background colours manually:
     switch (lineId) {
         case "bakerloo": bgColor = "#AE6118"; break;
@@ -38,7 +42,7 @@ const LineStatusOverview = ({ lineName, lineId, lineStatuses }) => {
         case "waterloo-city": bgColor = "#70C3CE"; fgColor = "#333"; break;
         case "overground": bgColor = "#FF8600"; break;
         case "elizabeth": bgColor = "#6950a1"; break;
-        case "tram": bgColor = "#6CE36C"; break;
+        case "tram": bgColor = "#6CE36C"; fgColor = "#333"; break;
         case "liberty": bgColor = "#61686B"; break;
         case "lioness": bgColor = "#FFA600"; fgColor = "#333"; break;
         case "mildmay": bgColor = "#006FE6"; break;

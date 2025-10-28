@@ -1,24 +1,19 @@
-import { 
-    ScrollView, 
-    StyleSheet, 
-    View, 
-    useColorScheme, 
-    TouchableOpacity, 
-    Alert, 
-    Platform 
+import {
+    StyleSheet,
+    View,
+    TouchableOpacity,
+    Alert,
+    Platform,
+    useColorScheme
 } from 'react-native';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ThemedView from '../../components/TheamedView';
 import TheamedText from '../../components/TheamedText';
 import Heading from '../../components/Heading';
-import TheamedInput from '../../components/TheamedInput';
 import { Colors as colors } from '../../constants/colours.js';
-import { ListView, ListItem } from '../../components/ListView';
 import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
-import { getUserHomeLocation, getUserWorkLocation } from '../../functions/getLocation.js';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 
 const options = ['Leaving Now', 'Set Arrival', 'Set Leaving'];
 
@@ -26,80 +21,85 @@ const Directions = () => {
     const router = useRouter();
     const colorScheme = useColorScheme();
     const theme = colors[colorScheme || 'light'];
+    const params = useLocalSearchParams();
 
-    const [from, setFrom] = useState({ value: '', label: '' });
-    const [to, setTo] = useState({ value: '', label: '' });
-    const [currentSelecting, setCurrentlySelecting] = useState([]);
-    const [activeSelector, setActiveSelector] = useState(null); 
-
-    const [loadingSelection, setLoadingSelection] = useState(false);
+    const [from, setFrom] = useState({ value: {}, label: '' });
+    const [to, setTo] = useState({ value: {}, label: '' });
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [timeType, setTimeType] = useState(options[0]);
     const [showDatePicker, setShowDatePicker] = useState(false);
 
-    const [isFromFocused, setIsFromFocused] = useState(false);
-    const [isToFocused, setIsToFocused] = useState(false);
-
-    // --- Fetch location suggestions safely ---
-    const handleLocationSubmit = async (location, selectorKey) => {
-        if (!location || location.trim() === '') return;
+    // ✅ Parse and restore From/To locations
+    useEffect(() => {
         try {
-            const response = await fetch('https://api.kamrantailor.com/tubeTime/directions/location', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ location }),
-            });
+            if (params?.from) {
+                const parsedFrom =
+                    typeof params.from === 'string'
+                        ? JSON.parse(params.from)
+                        : params.from;
 
-            const data = await response.json().catch(() => null); // protect against bad JSON
-            setLoadingSelection(false);
-            setActiveSelector(selectorKey);
-
-            if (!response.ok || !data || !data.data) {
-                setCurrentlySelecting([]);
-                Alert.alert("Error", "Could not fetch location data");
-                return;
+                setFrom({
+                    value: parsedFrom?.value || {},
+                    label: parsedFrom?.label || ''
+                });
             }
 
-            setCurrentlySelecting(data.data || []);
-        } catch (error) {
-            setLoadingSelection(false);
-            setCurrentlySelecting([]);
-            Alert.alert("Error", "Failed fetching location");
-            console.log('Error fetching location:', error);
-        }
-    };
+            if (params?.to) {
+                const parsedTo =
+                    typeof params.to === 'string'
+                        ? JSON.parse(params.to)
+                        : params.to;
 
-    // --- Get user location (safe) ---
-    const getUserLocation = async () => {
-        try {
-            let { status } = await Location.requestForegroundPermissionsAsync();
-            if (status !== 'granted') {
-                Alert.alert('Permission denied', 'Location permission is required.');
-                return null;
+                setTo({
+                    value: parsedTo?.value || {},
+                    label: parsedTo?.label || ''
+                });
             }
-            let userLocation = await Location.getCurrentPositionAsync({});
-            const { latitude, longitude } = userLocation?.coords || {};
-            if (!latitude || !longitude) return null;
-            return { latitude, longitude };
-        } catch (error) {
-            Alert.alert('Error', error.message);
-            return null;
+        } catch (err) {
+            console.log('Error parsing params:', err);
         }
+    }, [params.from, params.to]);
+
+    // ✅ Restore timing info when returning
+    useEffect(() => {
+        if (params?.selectedDate) {
+            const parsedDate = new Date(params.selectedDate);
+            if (!isNaN(parsedDate)) setSelectedDate(parsedDate);
+        }
+
+        if (params?.timeType && options.includes(params.timeType)) {
+            setTimeType(params.timeType);
+        }
+    }, [params.selectedDate, params.timeType]);
+
+    // 🧭 Navigate to EnterLocation and preserve timing info
+    const openLocationSelector = (selectorKey) => {
+        router.push({
+            pathname: '/directions/enterLocation',
+            params: { 
+                ...params,
+                selectorKey,
+                selectedDate: selectedDate?.toISOString?.() || new Date().toISOString(),
+                timeType
+            },
+        });
     };
 
-    // --- Submit journey (safe push) ---
+    // ✅ Navigate to viewDirections page
     const submitJourny = () => {
-        if (!from.value || !to.value) {
+        if (!from.value?.lat || !from.value?.lon || !to.value?.lat || !to.value?.lon) {
             Alert.alert("Missing Info", "Please select both From and To locations.");
             return;
         }
 
         try {
             router.push({
-                pathname: '/(extraPages)/viewDirections',
+                pathname: '/directions/viewDirections',
                 params: {
-                    from: from.value,
-                    to: to.value,
+                    fromLat: from.value.lat,
+                    fromLon: from.value.lon,
+                    toLat: to.value.lat,
+                    toLon: to.value.lon,
                     selectedDate: selectedDate?.toISOString?.() || new Date().toISOString(),
                     timeType,
                     fromDis: from.label || '',
@@ -112,150 +112,27 @@ const Directions = () => {
         }
     };
 
-    // --- Render input box ---
-    const renderLocationInput = (label, location, setLocation, selectorKey, isFocused, setIsFocused) => {
-        const isSelecting = activeSelector === selectorKey;
-        const isUnselected = !location.value && !isSelecting;
-        const isChosen = location.value && !isSelecting;
-
-        return (
-            <>
-                <TheamedText style={styles.boxText}>{label}</TheamedText>
-
-                {(isUnselected || isSelecting) && (
-                    <>
-                        <TheamedInput
-                            placeholder="Enter a Location!"
-                            returnKeyType="search"
-                            onFocus={() => setIsFocused(true)}
-                            onBlur={() => setIsFocused(false)}
-                            onEndEditing={(e) => {
-                                const loc = e?.nativeEvent?.text || '';
-                                if (loc !== '') {
-                                    setLoadingSelection(true);
-                                    handleLocationSubmit(loc, selectorKey);
-                                }
-                            }}
-                        />
-
-                        {/* Shortcuts (show only if typing) */}
-                        {isFocused && (
-                            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                                {/* My Location */}
-                                <TouchableOpacity
-                                    style={[styles.locationShortcuts, { backgroundColor: theme.uiBackground }]}
-                                    onPress={async () => {
-                                        const coords = await getUserLocation();
-                                        if (!coords) return;
-                                        const { longitude, latitude } = coords;
-                                        setLocation({ value: `${latitude},${longitude}`, label: '🧭 Your Location' });
-                                        setCurrentlySelecting([]);
-                                        setActiveSelector(null);
-                                    }}
-                                >
-                                    <TheamedText>🧭 My Location</TheamedText>
-                                </TouchableOpacity>
-
-                                {/* Home */}
-                                <TouchableOpacity
-                                    style={[styles.locationShortcuts, { backgroundColor: theme.uiBackground }]}
-                                    onPress={() => {
-                                        const { longitude, latitude } = getUserHomeLocation() || {};
-                                        if (!longitude || !latitude) {
-                                            Alert.alert('Home not set', 'Set home location in settings.');
-                                            return;
-                                        }
-                                        setLocation({ value: `${latitude},${longitude}`, label: '🏠 Home' });
-                                        setCurrentlySelecting([]);
-                                        setActiveSelector(null);
-                                    }}
-                                >
-                                    <TheamedText>🏠 Home</TheamedText>
-                                </TouchableOpacity>
-
-                                {/* Work */}
-                                <TouchableOpacity
-                                    style={[styles.locationShortcuts, { backgroundColor: theme.uiBackground }]}
-                                    onPress={() => {
-                                        const { longitude, latitude } = getUserWorkLocation() || {};
-                                        if (!longitude || !latitude) {
-                                            Alert.alert('Work not set', 'Set work location in settings.');
-                                            return;
-                                        }
-                                        setLocation({ value: `${latitude},${longitude}`, label: '🏢 Work' });
-                                        setCurrentlySelecting([]);
-                                        setActiveSelector(null);
-                                    }}
-                                >
-                                    <TheamedText>🏢 Work</TheamedText>
-                                </TouchableOpacity>
-                            </View>
-                        )}
-                    </>
-                )}
-
-                {/* Show search results */}
-                {isSelecting && (
-                    <ScrollView style={{ maxHeight: 300, marginTop: 10 }}>
-                        <ListView title="Select a Location:">
-                            {loadingSelection && <ListItem><TheamedText>Loading...</TheamedText></ListItem>}
-                            {!loadingSelection && currentSelecting.length === 0 && (
-                                <ListItem><TheamedText>No results</TheamedText></ListItem>
-                            )}
-                            {currentSelecting.map((option, idx) => (
-                                <TouchableOpacity
-                                    key={idx}
-                                    onPress={() => {
-                                        if (!option?.place?.commonName || !option?.parameterValue) return;
-                                        setLocation({
-                                            value: option.parameterValue,
-                                            label: option.place.commonName,
-                                        });
-                                        setCurrentlySelecting([]);
-                                        setActiveSelector(null);
-                                    }}
-                                >
-                                    <ListItem>
-                                        <View style={styles.row}>
-                                            <TheamedText style={styles.textContainer}>
-                                                {option?.place?.commonName || "Unknown"}
-                                            </TheamedText>
-                                            <Ionicons name="location-outline" size={20} color={theme.text} />
-                                        </View>
-                                    </ListItem>
-                                </TouchableOpacity>
-                            ))}
-                        </ListView>
-                    </ScrollView>
-                )}
-
-                {/* Show chosen */}
-                {isChosen && (
-                    <View style={[styles.box, { backgroundColor: theme.uiBackground }]}>
-                        <TouchableOpacity
-                            style={styles.row}
-                            onPress={() => {
-                                setActiveSelector(selectorKey);
-                                setCurrentlySelecting([]);
-                            }}
-                        >
-                            <TheamedText style={[styles.locationText, styles.textContainer]}>
-                                {location.label}
-                            </TheamedText>
-                            <Ionicons name="create-outline" size={20} color={theme.text} />
-                        </TouchableOpacity>
-                    </View>
-                )}
-            </>
-        );
-    };
+    const renderLocationInput = (label, location, selectorKey) => (
+        <>
+            <TheamedText style={styles.boxText}>{label}</TheamedText>
+            <TouchableOpacity
+                style={[styles.box, styles.row, { backgroundColor: theme.uiBackground }]}
+                onPress={() => openLocationSelector(selectorKey)}
+            >
+                <TheamedText style={[styles.locationText, styles.textContainer]}>
+                    {location.label || 'Select a location'}
+                </TheamedText>
+                <Ionicons name="create-outline" size={20} color={theme.text} />
+            </TouchableOpacity>
+        </>
+    );
 
     return (
         <ThemedView>
             <Heading>🚏 Directions</Heading>
 
-            {renderLocationInput('📍 From:', from, setFrom, 'from', isFromFocused, setIsFromFocused)}
-            {renderLocationInput('🎯 To:', to, setTo, 'to', isToFocused, setIsToFocused)}
+            {renderLocationInput('📍 From:', from, 'from')}
+            {renderLocationInput('🎯 To:', to, 'to')}
 
             <TheamedText style={styles.boxText}>🕘 Timing</TheamedText>
 
@@ -323,7 +200,7 @@ const Directions = () => {
             <View style={styles.sumbitContainer}>
                 <TouchableOpacity
                     style={[styles.sumbmitButton, { backgroundColor: theme.uiBackground }]}
-                    onPress={() => submitJourny()}
+                    onPress={submitJourny}
                 >
                     <TheamedText>Get Directions</TheamedText>
                 </TouchableOpacity>
@@ -358,13 +235,6 @@ const styles = StyleSheet.create({
     textContainer: {
         flexShrink: 1,
         marginRight: 8,
-    },
-    locationShortcuts: {
-        padding: 10,
-        borderRadius: 5,
-        alignItems: 'center',
-        justifyContent: 'center',
-        margin: 2.5,
     },
     sumbitContainer: {
         flexDirection: 'row',

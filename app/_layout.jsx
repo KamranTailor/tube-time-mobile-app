@@ -23,11 +23,7 @@ const RootLayout = () => {
             <Stack.Screen name="auth/login" options={{ headerShown: false, title: 'Login' }} />
             <Stack.Screen name="auth/register" options={{ headerShown: false, title: 'Route' }} />
             
-            
-            <Stack.Screen name="(extraPages)/viewDirections" options={{ title: 'Directions' }} />
-            <Stack.Screen name="(extraPages)/ViewRoute" options={{ title: 'Route' }} />
-            <Stack.Screen name="(extraPages)/ViewStops" options={{ title: 'View Stops' }} />
-
+            <Stack.Screen name="busStop/stop" options={{ title: 'Bus Stop' }} />
 
             <Stack.Screen name="status/LineView" options={{ title: 'Line Detail' }} />
 
@@ -36,6 +32,11 @@ const RootLayout = () => {
             <Stack.Screen name="stations/tubeArrivals" options={{ title: 'Departures' }} />
 
             <Stack.Screen name="settings/editProfile" options={{ title: 'Edit Profile' }} />
+
+            <Stack.Screen name="directions/viewDirections" options={{ title: 'Directions' }} />
+            <Stack.Screen name="directions/enterLocation" options={{ title: 'Enter Location' }} />
+            <Stack.Screen name="directions/ViewRoute" options={{ title: 'Route' }} />
+            <Stack.Screen name="directions/ViewStops" options={{ title: 'View Stops' }} />
 
         </Stack>
     )

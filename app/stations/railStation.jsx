@@ -21,25 +21,36 @@ const railStation = () => {
 
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState(null);
-
+    const [refreshTime, setRefreshTime] = useState(Date.now());
     const colorScheme = useColorScheme()
     const router = useRouter();
 
-    useEffect(() => {
-        const getData = async () => {
-            try {
-                const response = await fetch(`https://api.kamrantailor.com/tubetime/station/${id}`);
-                if (!response.ok) {
-                    Alert.alert("Error Fetching Data.");
-                    return;
-                }
-                const json = await response.json();
-                setData(json?.station || null);
-                setLoading(false);
-            } catch (err) {
-                Alert.alert("Error Fetching Data", err.message || "Unknown error");
+    const formatTime = (timestamp) => {
+        const date = new Date(timestamp);
+        const hours = date.getHours().toString().padStart(2, '0');
+        const minutes = date.getMinutes().toString().padStart(2, '0');
+        const seconds = date.getSeconds().toString().padStart(2, '0');
+        return `${hours}:${minutes}:${seconds}`;
+    };
+
+    const getData = async () => {
+        try {
+            const response = await fetch(`https://api.kamrantailor.com/tubetime/station/${id}`);
+            if (!response.ok) {
+                Alert.alert("Error Fetching Data.");
+                return;
             }
+            const json = await response.json();
+            setRefreshTime(Date.now());
+            setData(json?.station || null);
+            setLoading(false);
+        } catch (err) {
+            Alert.alert("Error Fetching Data", err.message || "Unknown error");
         }
+    }
+
+
+    useEffect(() => {
         getData();
     }, [id]);
 

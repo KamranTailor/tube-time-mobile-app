@@ -15,17 +15,20 @@ const Login = () => {
 
     const handleSubmit = async () => {
         try {
-            const response = await fetch('https://api.kamrantailor.com/users/login', {
+            const response = await fetch('https://api.kamrantailor.com/v1/auth/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ 
+                    email, 
+                    password,
+                    serviceSlug: "tube-time" 
+                }),
                 credentials: 'include'
             });
 
             const data = await response.json();
-
             if (!response.ok) {
                 Alert.alert(data.error || "Error contacting server");
                 return;
@@ -48,7 +51,7 @@ const Login = () => {
     };
 
     return (
-        <ThemedView>
+        <ThemedView safe={false}>
             <Heading>Login</Heading>
 
             <TheamedText style={styles.label}>📧 Email: </TheamedText>
@@ -83,7 +86,7 @@ const Login = () => {
                     </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity onPress={() => router.push('/forgotPassword')}>
+                <TouchableOpacity onPress={() => router.push('/auth/forgotPassword')}>
                     <Text style={{ color: "#6849a7", fontSize: 16, marginHorizontal: 5 }}>
                         Forgot Password?
                     </Text>

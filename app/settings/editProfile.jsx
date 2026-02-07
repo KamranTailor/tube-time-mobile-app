@@ -1,6 +1,3 @@
-// This is basically your old component, but only with the profile editing stuff.
-// Removed the banner + logout/delete
-
 import { StyleSheet, View, TouchableOpacity, useColorScheme, Platform, Alert } from 'react-native';
 import { useState, useEffect } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +10,7 @@ import ThemedUiBox from '../../components/ThemedUiBox.jsx';
 import TheamedInput from '../../components/TheamedInput.jsx';
 import ThemedActivityIndicator from '../../components/TheamedActivatyIndicator.jsx';
 import { Colors as colors } from '../../constants/colours.js';
+import { getValidAccessToken } from '../../functions/getValidToken.js';
 
 const EditProfile = () => {
     const colorScheme = useColorScheme();
@@ -32,32 +30,41 @@ const EditProfile = () => {
     useEffect(() => {
         const init = async () => {
             try {
-                const storedId = await AsyncStorage.getItem('userId');
-                const storedAccessToken = await AsyncStorage.getItem('accessToken');
-                if (!storedId || !storedAccessToken) {
+                // Load DOB locally only
+                const storedDob = await AsyncStorage.getItem('dateOfBirth');
+                if (storedDob) {
+                    setDateOfBirth(new Date(storedDob));
+                }
+
+                const token = await getValidAccessToken();
+                if (!token) {
                     setLoading(false);
                     return;
                 }
-                const response = await fetch(`https://api.kamrantailor.com/users/${storedId}`, {
+
+                const response = await fetch(`https://api.kamrantailor.com/v1/auth/me`, {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'x-access-token': storedAccessToken,
+                        authorization: `Bearer ${token}`,
                     },
                 });
+
                 const data = await response.json();
+
                 if (response.ok) {
-                    setEmail(data.user?.email || "");
-                    setFirstName(data.user?.firstName || "");
-                    setLastName(data.user?.lastName || "");
-                    setDateOfBirth(data.user?.dateOfBirth ? new Date(data.user.dateOfBirth) : new Date());
+                    setEmail(data.email || "");
+                    setFirstName(data.firstName || "");
+                    setLastName(data.lastName || "");
                 }
+
                 setLoading(false);
             } catch (error) {
                 console.error('Error fetching user:', error);
                 setLoading(false);
             }
         };
+
         init();
     }, []);
 
@@ -66,25 +73,28 @@ const EditProfile = () => {
             case 'firstName': setFirstName(newValue); break;
             case 'lastName': setLastName(newValue); break;
             case 'email': setEmail(newValue); break;
-            case 'dateOfBirth': setDateOfBirth(newValue); break;
         }
 
-        const updates = { [fieldName]: newValue };
         try {
-            const storedId = await AsyncStorage.getItem('userId');
-            const storedAccessToken = await AsyncStorage.getItem('accessToken');
-            if (!storedId || !storedAccessToken) {
+            const token = await getValidAccessToken();
+            if (!token) {
                 Alert.alert("Not logged in");
                 return;
             }
-            await fetch(`https://api.kamrantailor.com/users/${storedId}`, {
+
+            const response = await fetch(`https://api.kamrantailor.com/v1/auth/me`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'x-access-token': storedAccessToken,
+                    authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify(updates),
+                body: JSON.stringify({ [fieldName]: newValue }),
             });
+
+            if (!response.ok) {
+                throw new Error("Update failed");
+            }
+
             toggleEdit(fieldName);
         } catch (error) {
             console.error("Update failed:", error);
@@ -117,7 +127,7 @@ const EditProfile = () => {
                     <View style={styles.row}>
                         <TheamedText style={styles.value}>{value}</TheamedText>
                         <TouchableOpacity onPress={() => toggleEdit(fieldName)}>
-                            <Ionicons name="create-outline" size={20}  color="#007AFF"/>
+                            <Ionicons name="create-outline" size={20} color="#007AFF" />
                         </TouchableOpacity>
                     </View>
                 )}
@@ -141,16 +151,21 @@ const EditProfile = () => {
                         />
                     </View>
                 </TouchableOpacity>
+
                 {showDatePicker && (
                     <DateTimePicker
                         value={dateOfBirth || new Date()}
                         mode="date"
                         display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                        onChange={(event, selectedDate) => {
+                        onChange={async (event, selectedDate) => {
                             if (event.type === 'set' && selectedDate) {
                                 setDateOfBirth(selectedDate);
-                                handleInputDone('dateOfBirth', selectedDate);
+                                await AsyncStorage.setItem(
+                                    'dateOfBirth',
+                                    selectedDate.toISOString()
+                                );
                             }
+
                             if (Platform.OS !== 'ios') setShowDatePicker(false);
                         }}
                     />
@@ -172,7 +187,6 @@ const EditProfile = () => {
             {renderField("👤 First Name", firstName, editingFirstName, "firstName")}
             {renderField("👤 Last Name", lastName, editingLastName, "lastName")}
             {renderField("📧 Email", email, editingEmail, "email")}
-            {renderDateOfBirth()}
         </TheamedView>
     );
 };

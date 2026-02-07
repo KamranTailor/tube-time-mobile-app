@@ -1,15 +1,13 @@
 import React, { useEffect, useState } from 'react'
-import { Alert, StyleSheet, View, Text, TouchableOpacity } from 'react-native'
+import { Alert, StyleSheet, View, Text, TouchableOpacity, ActivityIndicator } from 'react-native'
 import ThemedView from '../../components/TheamedView'
 import TheamedText from '../../components/TheamedText'
-import { useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import ThemedActivityIndicator from '../../components/TheamedActivatyIndicator'
 import Heading from '../../components/Heading'
 import ThemedUiBox from '../../components/ThemedUiBox'
 import { ListView, ListItem } from '../../components/ListView'
 import { Ionicons } from '@expo/vector-icons'
-import { useRouter } from 'expo-router'
-
 
 const stop = () => {
     const params = useLocalSearchParams()
@@ -17,24 +15,36 @@ const stop = () => {
     const id = params.id
     const [loading, setLoading] = useState(true)
     const [data, setData] = useState(null)
+    const [refreshTime, setRefreshTime] = useState(Date.now())
+
+    const formatTime = (timestamp) => {
+        const date = new Date(timestamp)
+        const hours = date.getHours().toString().padStart(2, '0')
+        const minutes = date.getMinutes().toString().padStart(2, '0')
+        const seconds = date.getSeconds().toString().padStart(2, '0')
+        return `${hours}:${minutes}:${seconds}`
+    }
+
+    const fetchData = async () => {
+        setLoading(true)
+        try {
+            const response = await fetch(`https://api.kamrantailor.com/tubetime/busStop/${id}`)
+            if (!response.ok) throw new Error('Error fetching stop data')
+            const result = await response.json()
+            setData(result || null)
+            setRefreshTime(Date.now())
+        } catch (error) {
+            Alert.alert("Error fetching data", error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
 
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const response = await fetch(`https://api.kamrantailor.com/tubetime/busStop/${id}`)
-                if (!response.ok) throw new Error('Error fetching stop data')
-                const result = await response.json()
-                setData(result || null)
-            } catch (error) {
-                Alert.alert("Error fetching data", error.message)
-            } finally {
-                setLoading(false)
-            }
-        }
         fetchData()
     }, [id])
 
-    if (loading) return (
+    if (loading && !data) return (
         <ThemedView safe={false}>
             <ThemedActivityIndicator />
         </ThemedView>
@@ -51,6 +61,27 @@ const stop = () => {
             <Heading style={{ marginBottom: 10 }}>
                 {data.stopInfo?.commonName || "Unknown Station"}
             </Heading>
+
+            {/* 🔹 Refresh Box */}
+            <TouchableOpacity
+                onPress={fetchData}
+                style={{
+                    backgroundColor: "#D01A1E",
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 10,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    alignSelf: 'flex-start',
+                    marginBottom: 10,
+                }}
+            >
+                <Ionicons name="timer" size={25} color="#ffffff" style={{ marginRight: 5 }} />
+                {loading
+                    ? (<ActivityIndicator size={25} color="#ffffff" />)
+                    : (<Text style={{ color: "#ffffff" }}>Refreshed: {formatTime(refreshTime)}</Text>)
+                }
+            </TouchableOpacity>
 
             {/* Bus Lines */}
             <ThemedUiBox style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -85,7 +116,6 @@ const stop = () => {
             {/* TFL Arrivals */}
             {Array.isArray(data.tflData) && data.tflData.map((line, index) => (
                 <ListView key={index} title={line.name || `01`} style={{ marginTop: 20 }}>
-
                     {line.bus?.slice(0, 2).map((bus, idx) => (
                         <ListItem key={idx}>
                             <TheamedText style={{ fontSize: 20, fontWeight: '600' }}>
@@ -100,17 +130,6 @@ const stop = () => {
                             </TheamedText>
                         </ListItem>
                     ))}
-                    <TouchableOpacity
-                        onPress={() => router.push({
-                            pathname: '/stations/tubeArrivals',
-                            params: { id: id, line: line.stopInfo?.lines?.[0]?.id || line.lineId }
-                        })}
-                    >
-                        <ListItem horizontal>
-                            <TheamedText style={{ flex: 1, fontWeight: "600", fontSize: 16 }}>View All</TheamedText>
-                            <Ionicons name="arrow-forward-circle" size={25} color="#D01A1E" />
-                        </ListItem>
-                    </TouchableOpacity>
                 </ListView>
             ))}
         </ThemedView>

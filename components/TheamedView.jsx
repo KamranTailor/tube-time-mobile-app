@@ -3,7 +3,7 @@ import React from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Colors as colors } from '../constants/colours.js'
 
-const ThemedView = ({ style, safe = true, children, ...props }) => {
+const ThemedView = ({ style, safe = true, children, scroll, ...props }) => {
     const colorScheme = useColorScheme()
     const theme = colors[colorScheme || 'light']
 
@@ -31,7 +31,7 @@ const ThemedView = ({ style, safe = true, children, ...props }) => {
             ]}
             {...props}
         >
-            <ScrollView keyboardShouldPersistTaps="handled" >{children}</ScrollView>
+            <ScrollView keyboardShouldPersistTaps="handled" >{children}</ScrollView> 
         </View>
     );
 }

@@ -30,7 +30,6 @@
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
       "package": "com.rainbowLogic.tubetime",
       "permissions": [
         "ACCESS_FINE_LOCATION"

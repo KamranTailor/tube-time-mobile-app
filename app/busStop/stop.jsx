@@ -31,6 +31,7 @@ const stop = () => {
             const response = await fetch(`https://api.kamrantailor.com/tubetime/busStop/${id}`)
             if (!response.ok) throw new Error('Error fetching stop data')
             const result = await response.json()
+            console.log(id)
             setData(result || null)
             setRefreshTime(Date.now())
         } catch (error) {

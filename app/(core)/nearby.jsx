@@ -5,12 +5,11 @@ import * as Location from 'expo-location'
 import Heading from '../../components/Heading'
 import ThemedView from '../../components/TheamedView'
 import ThemedActivityIndicator from '../../components/TheamedActivatyIndicator'
-import { useNavigation } from '@react-navigation/native'
+import { useRouter } from 'expo-router';
 import { ListItem, ListView } from '../../components/ListView'
 import TheamedText from '../../components/TheamedText'
 import { darkMapStyle } from '../../constants/darkMapStyle.js'
 import { Colors as colors } from '../../constants/colours.js'
-import { useRouter } from 'expo-router';
 
 const Nearby = () => {
     const [location, setLocation] = useState(null)
@@ -19,7 +18,6 @@ const Nearby = () => {
     const [busStops, setBusStops] = useState([])
     const [visibleCount, setVisibleCount] = useState(5)
 
-    const navigation = useNavigation()
     const router = useRouter();
     const colorScheme = useColorScheme()
 
@@ -172,44 +170,8 @@ const Nearby = () => {
     return (
         <ThemedView>
             <Heading>📍Near You</Heading>
-            <TheamedText style={styles.subText}>Showing Nearby Bus Stops & Railway Stations</TheamedText>
 
-            {location && (
-                <MapView
-                    style={styles.map}
-                    provider="google"
-                    customMapStyle={colorScheme === 'dark' ? darkMapStyle : [
-                        {
-                            featureType: 'transit',
-                            elementType: 'labels',
-                            stylers: [{ visibility: 'off' }],
-                        }
-                    ]}
-                    region={{
-                        latitude: location.latitude,
-                        longitude: location.longitude,
-                        latitudeDelta: 0.01,
-                        longitudeDelta: 0.01,
-                    }}
-                    showsUserLocation
-                >
-                    {Array.isArray(busStops) && busStops.map((stop, index) => {
-                        if (!stop?.lat || !stop?.lon) return null;
-                        return (
-                            <BusStopMarker key={stop.id} stop={stop} busStopLetter={busStopLetter} />
-                        )
-                    })}
-
-                    {Array.isArray(stations) && stations.map((station, index) => {
-                        if (!station?.lat || !station?.lon) return null
-                        return (
-                            <StationMarker key={station.id} station={station} />
-                        )
-                    })}
-                </MapView>
-            )}
-
-            <ListView title="Nearby Railway Stations">
+            <ListView title="Nearby Railway Stations" style={{marginTop: 15}}>
                 {Array.isArray(stations) && stations.map((station, index) => (
                     <TouchableOpacity
                         onPress={() => router.push({

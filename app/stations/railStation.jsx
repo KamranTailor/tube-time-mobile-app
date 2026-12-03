@@ -36,11 +36,12 @@ const railStation = () => {
     const getData = async () => {
         try {
             const response = await fetch(`https://api.kamrantailor.com/tubetime/station/${id}`);
+                        const json = await response.json();
+                        console.log(json)
             if (!response.ok) {
                 Alert.alert("Error Fetching Data.");
                 return;
             }
-            const json = await response.json();
             setRefreshTime(Date.now());
             setData(json?.station || null);
             setLoading(false);
@@ -74,6 +75,8 @@ const railStation = () => {
     return (
         <ThemedView safe={false}>
             <Heading style={{ marginBottom: 10 }}>{data.name || "Unknown Station"}</Heading>
+
+            <TheamedText style={{marginBottom: 20}}>We are curently experencing issues with our third party data streams, therefore some data may not be displayed.</TheamedText>
 
             {/* Lines */}
             <ThemedUiBox style={{ flexDirection: 'row', flexWrap: 'wrap' }}>

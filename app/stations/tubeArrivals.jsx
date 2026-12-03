@@ -83,6 +83,8 @@ const tubeArrivals = () => {
                 {data.name} {lineInfo.name} Departures
             </TheamedText>
 
+                        <TheamedText>We are curently experencing issues with our third party data streams, therefore some data may not be displayed.</TheamedText>
+
             <TouchableOpacity
                 onPress={getData} // 🔹 manual refresh
                 style={{
